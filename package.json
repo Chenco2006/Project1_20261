@@ -1,0 +1,18 @@
+{
+  "name": "student-expense-splitter",
+  "version": "1.0.0",
+  "private": true,
+  "description": "Hệ thống quản lý chia sẻ chi phí nhóm cho sinh viên",
+  "scripts": {
+    "seed": "npm --prefix server run seed",
+    "test": "npm --prefix server test",
+    "test:e2e": "playwright test",
+    "test:e2e:headed": "playwright test --headed",
+    "dev:server": "npm --prefix server run dev",
+    "dev:client": "npm --prefix client run dev",
+    "build": "npm --prefix client run build"
+  },
+  "devDependencies": {
+    "@playwright/test": "^1.66.0"
+  }
+}

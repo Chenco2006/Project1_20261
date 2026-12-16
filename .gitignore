@@ -1,0 +1,13 @@
+node_modules/
+server/node_modules/
+client/node_modules/
+client/dist/
+server/data/*.db
+server/data/*.db-wal
+server/data/*.db-shm
+server/tests/*.db*
+server/uploads/receipt-*
+test-results/
+playwright-report/
+.env
+*.log
