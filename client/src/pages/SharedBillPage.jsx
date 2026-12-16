@@ -4,6 +4,7 @@ import { Receipt, ArrowRight, ShieldAlert } from 'lucide-react';
 import { apiFetch } from '../api/client';
 import { formatDate, formatVND, getSplitTypeLabel } from '../utils/format';
 import Avatar from '../components/Avatar';
+import ReceiptImage from '../components/ReceiptImage';
 
 export default function SharedBillPage() {
   const { shareCode } = useParams();
@@ -76,8 +77,8 @@ export default function SharedBillPage() {
         ))}
       </div>
 
-      {bill.receipt_image && (
-        <img
+      {bill.receipt_image && is_member && (
+        <ReceiptImage
           src={bill.receipt_image}
           alt="Ảnh hóa đơn"
           className="max-h-72 w-full object-contain rounded-xl border border-slate-200 bg-slate-50"

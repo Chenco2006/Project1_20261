@@ -173,6 +173,11 @@ router.put('/profile', authRequired, (req, res) => {
     newToken = signToken(req.user.id, nextVersion);
   }
 
+  const safeColor =
+    typeof avatar_color === 'string' && /^#[0-9a-fA-F]{6}$/.test(avatar_color.trim())
+      ? avatar_color.trim()
+      : req.user.avatar_color;
+
   db.prepare(
     `UPDATE users
      SET full_name = ?, phone = ?, bank_info = ?, avatar_color = ?
@@ -181,7 +186,7 @@ router.put('/profile', authRequired, (req, res) => {
     full_name.trim(),
     cleanPhone,
     (bank_info || '').trim(),
-    avatar_color || req.user.avatar_color,
+    safeColor,
     req.user.id
   );
 

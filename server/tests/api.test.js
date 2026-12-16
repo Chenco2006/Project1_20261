@@ -421,9 +421,13 @@ describe('3. Tạo bill, 3 kiểu chia, upload ảnh hóa đơn & tính công n�
     assert.ok(res.data.bill.receipt_image.startsWith('/uploads/receipt-'));
     uploadedReceiptUrl = res.data.bill.receipt_image;
 
-    // Verify image is served statically
-    const imgRes = await fetch(`${BASE}${uploadedReceiptUrl}`);
-    assert.equal(imgRes.status, 200);
+    // Verify image requires authentication (401 without token) and succeeds for group member (200)
+    const unauthImg = await fetch(`${BASE}${uploadedReceiptUrl}`);
+    assert.equal(unauthImg.status, 401);
+    const authImg = await fetch(`${BASE}${uploadedReceiptUrl}`, {
+      headers: { Authorization: `Bearer ${tokenA}` },
+    });
+    assert.equal(authImg.status, 200);
 
     // Clean up uploaded test file
     const filePath = path.join(__dirname, '..', uploadedReceiptUrl.replace(/^\/+/, ''));
@@ -685,5 +689,37 @@ describe('4. Bảo mật chống trục lợi (Anti-Abuse Security Guards)', () 
       body: fd,
     });
     assert.equal(badUpload.status, 400);
+  });
+
+  it('V2 Hardening: chỉ trưởng nhóm được thêm thành viên trực tiếp, giới hạn số tiền tối đa & chặn đổi role người ngoài', async () => {
+    // Member (not leader) cannot directly add someone to group 1 (Phòng trọ 302)
+    const memberAdd = await api('/api/groups/1/members', {
+      method: 'POST',
+      token: memberToken,
+      body: { identifier: 'giahan@sv.edu.vn' },
+    });
+    assert.equal(memberAdd.status, 403);
+
+    // Reject bill exceeding 1,000,000,000 VND
+    const hugeBill = await api('/api/groups/1/bills', {
+      method: 'POST',
+      token: leaderToken,
+      body: {
+        title: 'Bill vượt giới hạn',
+        total_amount: 2_000_000_000,
+        paid_by: leaderUser.id,
+        split_type: 'equal',
+        participants: [{ user_id: leaderUser.id }],
+      },
+    });
+    assert.equal(hugeBill.status, 400);
+
+    // Reject PATCH role for non-member user (404)
+    const roleNonMember = await api(`/api/groups/1/members/${outsiderUser.id}/role`, {
+      method: 'PATCH',
+      token: leaderToken,
+      body: { role: 'leader' },
+    });
+    assert.equal(roleNonMember.status, 404);
   });
 });

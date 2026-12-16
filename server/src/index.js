@@ -1,6 +1,9 @@
+const path = require('node:path');
+const fs = require('node:fs');
 const express = require('express');
 const cors = require('cors');
-const { uploadsDir } = require('./db');
+const { db, uploadsDir } = require('./db');
+const { authRequired } = require('./middleware/auth');
 const { seed } = require('./seed');
 
 const authRoutes = require('./routes/auth');
@@ -23,7 +26,27 @@ app.use((_req, res, next) => {
   next();
 });
 app.use(express.json({ limit: '5mb' }));
-app.use('/uploads', express.static(uploadsDir));
+
+// Authenticated receipt image serving (prevents public unauthenticated access & path traversal)
+app.get('/uploads/:filename', authRequired, (req, res) => {
+  const safeName = path.basename(String(req.params.filename || ''));
+  const relPath = `/uploads/${safeName}`;
+  const bill = db.prepare('SELECT group_id FROM bills WHERE receipt_image = ?').get(relPath);
+  if (!bill) {
+    return res.status(404).json({ error: 'Không tìm thấy ảnh hóa đơn.' });
+  }
+  const membership = db
+    .prepare('SELECT id FROM group_members WHERE group_id = ? AND user_id = ?')
+    .get(bill.group_id, req.user.id);
+  if (!membership) {
+    return res.status(403).json({ error: 'Bạn không có quyền xem ảnh hóa đơn của nhóm này.' });
+  }
+  const fullPath = path.join(uploadsDir, safeName);
+  if (!fs.existsSync(fullPath)) {
+    return res.status(404).json({ error: 'Tệp ảnh không tồn tại.' });
+  }
+  res.sendFile(fullPath);
+});
 
 app.get('/api/health', (_req, res) => {
   res.json({ ok: true, service: 'student-expense-splitter-api' });
