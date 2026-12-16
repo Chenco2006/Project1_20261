@@ -199,10 +199,15 @@ function calculateGroupDebts(groupId) {
  * Compute exact integer share amounts for a bill given split_type and participants input.
  * Validates totals and distributes rounding remainder deterministically.
  */
+const MAX_AMOUNT_VND = 1_000_000_000;
+
 function computeBillShares(totalAmount, splitType, participantsInput) {
   const total = Math.round(Number(totalAmount));
-  if (!Number.isFinite(total) || total <= 0) {
+  if (!Number.isSafeInteger(total) || total <= 0) {
     throw new Error('Tổng số tiền bill phải lớn hơn 0.');
+  }
+  if (total > MAX_AMOUNT_VND) {
+    throw new Error('Tổng số tiền bill vượt quá giới hạn tối đa (1.000.000.000đ).');
   }
   if (!Array.isArray(participantsInput) || participantsInput.length === 0) {
     throw new Error('Phải có ít nhất 1 người tham gia bill.');

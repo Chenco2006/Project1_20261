@@ -877,43 +877,45 @@ export default function GroupDetailPage() {
           </div>
 
           <div className="space-y-4">
-            <div className="bg-white rounded-2xl border border-slate-200 p-5 space-y-3">
-              <h3 className="font-bold text-slate-900 flex items-center gap-1.5 text-sm">
-                <UserPlus className="w-4 h-4 text-blue-600" />
-                Thêm thành viên trực tiếp
-              </h3>
-              <form onSubmit={handleAddMember} className="space-y-2.5">
-                <input
-                  type="text"
-                  value={memberInput}
-                  onChange={(e) => setMemberInput(e.target.value)}
-                  placeholder="Email hoặc SĐT sinh viên..."
-                  className="w-full px-3.5 py-2 rounded-xl border border-slate-200 text-sm outline-none focus:border-blue-500"
-                  required
-                />
-                {memberMsg.text && (
-                  <div
-                    className={`text-xs p-2.5 rounded-lg ${
-                      memberMsg.type === 'success'
-                        ? 'bg-emerald-50 text-emerald-700'
-                        : 'bg-red-50 text-red-700'
-                    }`}
+            {isLeader && (
+              <div className="bg-white rounded-2xl border border-slate-200 p-5 space-y-3">
+                <h3 className="font-bold text-slate-900 flex items-center gap-1.5 text-sm">
+                  <UserPlus className="w-4 h-4 text-blue-600" />
+                  Thêm thành viên trực tiếp (Trưởng nhóm)
+                </h3>
+                <form onSubmit={handleAddMember} className="space-y-2.5">
+                  <input
+                    type="text"
+                    value={memberInput}
+                    onChange={(e) => setMemberInput(e.target.value)}
+                    placeholder="Email hoặc SĐT sinh viên..."
+                    className="w-full px-3.5 py-2 rounded-xl border border-slate-200 text-sm outline-none focus:border-blue-500"
+                    required
+                  />
+                  {memberMsg.text && (
+                    <div
+                      className={`text-xs p-2.5 rounded-lg ${
+                        memberMsg.type === 'success'
+                          ? 'bg-emerald-50 text-emerald-700'
+                          : 'bg-red-50 text-red-700'
+                      }`}
+                    >
+                      {memberMsg.text}
+                    </div>
+                  )}
+                  <button
+                    type="submit"
+                    disabled={addingMember}
+                    className="w-full py-2 rounded-xl bg-blue-600 hover:bg-blue-700 text-white text-sm font-semibold cursor-pointer"
                   >
-                    {memberMsg.text}
-                  </div>
-                )}
-                <button
-                  type="submit"
-                  disabled={addingMember}
-                  className="w-full py-2 rounded-xl bg-blue-600 hover:bg-blue-700 text-white text-sm font-semibold cursor-pointer"
-                >
-                  {addingMember ? 'Đang thêm...' : 'Thêm vào nhóm'}
-                </button>
-              </form>
-              <p className="text-[11px] text-slate-400">
-                Gợi ý thử với dữ liệu mẫu: giahan@sv.edu.vn, ducdung@sv.edu.vn
-              </p>
-            </div>
+                    {addingMember ? 'Đang thêm...' : 'Thêm vào nhóm'}
+                  </button>
+                </form>
+                <p className="text-[11px] text-slate-400">
+                  Gợi ý thử với dữ liệu mẫu: giahan@sv.edu.vn, ducdung@sv.edu.vn
+                </p>
+              </div>
+            )}
 
             <div className="bg-blue-50 rounded-2xl border border-blue-100 p-5 space-y-3">
               <h3 className="font-bold text-blue-900 text-sm">Mời nhanh bằng QR / Link</h3>

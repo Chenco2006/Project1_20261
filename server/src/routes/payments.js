@@ -55,6 +55,9 @@ router.get('/groups/:groupId/payments', authRequired, requireGroupMember, (req, 
 // - Only from_user_id or to_user_id can create the payment record.
 // - If created by to_user_id (receiver), it is immediately 'confirmed'.
 // - If created by from_user_id (debtor), it starts as 'pending' until receiver confirms!
+const MAX_PAYMENT_VND = 1_000_000_000;
+const MAX_PENDING_PER_PAIR = 3;
+
 router.post('/groups/:groupId/payments', authRequired, requireGroupMember, (req, res) => {
   const { from_user_id, to_user_id, amount, note, paid_at } = req.body || {};
 
@@ -65,8 +68,11 @@ router.post('/groups/:groupId/payments', authRequired, requireGroupMember, (req,
   if (!fromId || !toId || fromId === toId) {
     return res.status(400).json({ error: 'Người trả và người nhận phải là hai thành viên khác nhau.' });
   }
-  if (!Number.isFinite(amt) || amt <= 0) {
+  if (!Number.isSafeInteger(amt) || amt <= 0) {
     return res.status(400).json({ error: 'Số tiền thanh toán phải lớn hơn 0.' });
+  }
+  if (amt > MAX_PAYMENT_VND) {
+    return res.status(400).json({ error: 'Số tiền thanh toán vượt quá giới hạn tối đa (1.000.000.000đ).' });
   }
   if (req.user.id !== fromId && req.user.id !== toId) {
     return res.status(403).json({
@@ -85,6 +91,19 @@ router.post('/groups/:groupId/payments', authRequired, requireGroupMember, (req,
       : new Date().toISOString().slice(0, 19).replace('T', ' ');
 
   const isReceiverConfirming = req.user.id === toId;
+  if (!isReceiverConfirming) {
+    const pendingCount = db
+      .prepare(
+        `SELECT COUNT(*) as c FROM payments
+         WHERE group_id = ? AND from_user_id = ? AND to_user_id = ? AND status = 'pending'`
+      )
+      .get(req.groupId, fromId, toId).c;
+    if (pendingCount >= MAX_PENDING_PER_PAIR) {
+      return res.status(429).json({
+        error: `Bạn đã có ${MAX_PENDING_PER_PAIR} yêu cầu thanh toán đang chờ xác nhận với người này. Vui lòng đợi xác nhận hoặc hủy yêu cầu cũ.`,
+      });
+    }
+  }
   const status = isReceiverConfirming ? 'confirmed' : 'pending';
   const confirmedBy = isReceiverConfirming ? req.user.id : null;
   const confirmedAt = isReceiverConfirming ? new Date().toISOString().slice(0, 19).replace('T', ' ') : null;

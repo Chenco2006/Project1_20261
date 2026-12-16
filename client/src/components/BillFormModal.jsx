@@ -3,6 +3,7 @@ import { X, Upload, Receipt, Trash2 } from 'lucide-react';
 import { apiFetch } from '../api/client';
 import { formatVND } from '../utils/format';
 import Avatar from './Avatar';
+import ReceiptImage from './ReceiptImage';
 
 export default function BillFormModal({ groupId, members, currentUserId, editBill, onSaved, onClose }) {
   const isEdit = Boolean(editBill);
@@ -385,7 +386,7 @@ export default function BillFormModal({ groupId, members, currentUserId, editBil
             </label>
             {receiptPreview ? (
               <div className="relative inline-block">
-                <img
+                <ReceiptImage
                   src={receiptPreview}
                   alt="Hóa đơn"
                   className="max-h-48 rounded-xl border border-slate-200 object-contain"

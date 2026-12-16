@@ -225,8 +225,8 @@ router.get('/:groupId/audit-logs', authRequired, requireGroupMember, (req, res) 
   res.json({ logs });
 });
 
-// Add member to group by email, phone, or user_id
-router.post('/:groupId/members', authRequired, requireGroupMember, (req, res) => {
+// Add member to group by email, phone, or user_id (leader only)
+router.post('/:groupId/members', authRequired, requireGroupMember, requireGroupLeader, (req, res) => {
   const { identifier, user_id } = req.body || {};
   let targetUser = null;
 
@@ -347,6 +347,12 @@ router.patch(
       if (leaderCount <= 1) {
         return res.status(400).json({ error: 'Nhóm phải có ít nhất 1 trưởng nhóm.' });
       }
+    }
+    const targetMembership = db
+      .prepare('SELECT id FROM group_members WHERE group_id = ? AND user_id = ?')
+      .get(req.groupId, targetUserId);
+    if (!targetMembership) {
+      return res.status(404).json({ error: 'Thành viên không tồn tại trong nhóm.' });
     }
     const targetUser = db.prepare('SELECT full_name FROM users WHERE id = ?').get(targetUserId);
     db.prepare('UPDATE group_members SET role = ? WHERE group_id = ? AND user_id = ?').run(

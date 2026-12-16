@@ -1,6 +1,7 @@
 import { X, QrCode, Pencil, Trash2, Calendar, User, Receipt } from 'lucide-react';
 import { formatDate, formatVND, getSplitTypeLabel } from '../utils/format';
 import Avatar from './Avatar';
+import ReceiptImage from './ReceiptImage';
 
 export default function BillDetailModal({
   bill,
@@ -101,13 +102,11 @@ export default function BillDetailModal({
           {bill.receipt_image && (
             <div>
               <h4 className="text-sm font-semibold text-slate-800 mb-2">Ảnh hóa đơn đính kèm</h4>
-              <a href={bill.receipt_image} target="_blank" rel="noreferrer">
-                <img
-                  src={bill.receipt_image}
-                  alt="Ảnh hóa đơn"
-                  className="max-h-72 w-full object-contain rounded-xl border border-slate-200 bg-slate-50"
-                />
-              </a>
+              <ReceiptImage
+                src={bill.receipt_image}
+                alt="Ảnh hóa đơn"
+                className="max-h-72 w-full object-contain rounded-xl border border-slate-200 bg-slate-50"
+              />
             </div>
           )}
         </div>
