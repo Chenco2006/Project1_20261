@@ -191,4 +191,71 @@ test.describe.serial('Kiểm thử giao diện E2E toàn diện — ChiaBill SV'
     await page.reload();
     await expect(bankInput).toHaveValue('BIDV - 2151000999 - NGUYEN MINH ANH');
   });
+
+  test('E2E-10: Xác nhận thanh toán 2 chiều (pending -> confirmed), ẩn nút thêm thành viên & tab Nhật ký', async ({
+    page,
+  }) => {
+    // 1. Đăng nhập bằng Trần Quốc Bảo (thành viên thường, đang nợ Nguyễn Minh Anh 120.000đ)
+    await page.goto('/auth');
+    await page.getByPlaceholder('minhanh@sv.edu.vn hoặc 0901234561').fill('quocbao@sv.edu.vn');
+    await page.getByPlaceholder('••••••••').fill('123456');
+    await page.getByRole('button', { name: 'Đăng nhập', exact: true }).last().click();
+    await expect(page).toHaveURL('/');
+
+    // 2. Thành viên thường không thấy khung Thêm thành viên trực tiếp
+    await page.goto(`${createdGroupUrl}?tab=members`);
+    await expect(page.getByText('Thêm thành viên trực tiếp (Trưởng nhóm)')).toHaveCount(0);
+
+    // 3. Người nợ tạo thanh toán 20.000đ -> trạng thái Chờ xác nhận, chưa trừ nợ
+    await page.goto(`${createdGroupUrl}?tab=debts`);
+    const debtCard = page
+      .locator('div.bg-white.rounded-2xl.border')
+      .filter({ hasText: 'Trần Quốc Bảo' })
+      .filter({ hasText: '120.000đ' })
+      .first();
+    await debtCard.getByRole('button', { name: 'Thanh toán' }).click();
+    await expect(page.getByText(/Chờ xác nhận/)).toBeVisible();
+    await page.getByPlaceholder('50000').fill('20000');
+    await page.getByRole('button', { name: 'Xác nhận đã trả' }).click();
+
+    // Nợ vẫn giữ nguyên 120.000đ vì chưa được người nhận xác nhận
+    await expect(page.getByText('120.000đ').first()).toBeVisible();
+
+    // Sang tab Thanh toán kiểm tra trạng thái Chờ người nhận xác nhận
+    await page.getByRole('button', { name: /Thanh toán \(2\)/ }).click();
+    await expect(page.getByText('Chờ người nhận xác nhận')).toBeVisible();
+
+    // 4. Đăng xuất & đăng nhập bằng người nhận (Nguyễn Minh Anh) để bấm Xác nhận đã nhận
+    await page.getByRole('button', { name: 'Đăng xuất' }).click();
+    await expect(page).toHaveURL('/auth');
+    await loginAsMinhAnh(page);
+
+    await page.goto(`${createdGroupUrl}?tab=payments`);
+    await page.getByRole('button', { name: 'Xác nhận đã nhận' }).click();
+    await expect(page.getByText('Chờ người nhận xác nhận')).toHaveCount(0);
+
+    // Kiểm tra công nợ đã giảm từ 120.000đ xuống 100.000đ
+    await page.getByRole('button', { name: 'Công nợ' }).click();
+    await expect(page.getByText('100.000đ').first()).toBeVisible();
+
+    // 5. Kiểm tra tab Nhật ký (Audit Log)
+    await page.getByRole('button', { name: 'Nhật ký' }).click();
+    await expect(page.getByText('Nhật ký hoạt động minh bạch (Audit Log)')).toBeVisible();
+    await expect(page.getByText('PAYMENT_CONFIRM').first()).toBeVisible();
+  });
+
+  test('E2E-11: Link chia sẻ bill cho người ngoài nhóm hiện cảnh báo bảo mật (không lộ mã mời)', async ({
+    page,
+  }) => {
+    await page.goto('/auth');
+    await page.getByPlaceholder('minhanh@sv.edu.vn hoặc 0901234561').fill('giahan@sv.edu.vn');
+    await page.getByPlaceholder('••••••••').fill('123456');
+    await page.getByRole('button', { name: 'Đăng nhập', exact: true }).last().click();
+    await expect(page).toHaveURL('/');
+
+    await page.goto(`/bill/${createdBillShareCode}`);
+    await expect(page.getByRole('heading', { name: 'Ăn trưa chia đều' })).toBeVisible();
+    await expect(page.getByText(/Bạn chưa là thành viên của nhóm/)).toBeVisible();
+    await expect(page.getByRole('button', { name: /Tham gia nhóm/ })).toHaveCount(0);
+  });
 });
